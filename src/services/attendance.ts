@@ -1,27 +1,41 @@
-import { supabase, isDemoMode } from "@/lib/supabase"
+import { supabase } from "@/lib/supabase"
 import type { Attendance, InsertAttendance, AttendanceSummary } from "@/lib/database.types"
-import { mockAttendance } from "@/lib/mock-data"
 
+/**
+ * Fetch all attendance rows for a classroom, most recent first.
+ * Throws on a Supabase error so callers (e.g. React Query) can surface it.
+ */
 export async function getAttendanceByClassroom(classroomId: string): Promise<Attendance[]> {
-  if (isDemoMode) return mockAttendance.filter((a) => a.classroom_id === classroomId)
   const { data, error } = await supabase
     .from("attendance")
     .select("*")
     .eq("classroom_id", classroomId)
     .order("date", { ascending: false })
-  if (error) throw error
-  return data
+  if (error) throw new Error(`Failed to load attendance: ${error.message}`)
+  return data ?? []
 }
 
+/** Fetch attendance rows for a single student, most recent first. */
+export async function getAttendanceByStudent(studentId: string): Promise<Attendance[]> {
+  const { data, error } = await supabase
+    .from("attendance")
+    .select("*")
+    .eq("student_id", studentId)
+    .order("date", { ascending: false })
+  if (error) throw new Error(`Failed to load attendance: ${error.message}`)
+  return data ?? []
+}
+
+/** Insert or update a batch of attendance records (idempotent per student/classroom/date). */
 export async function upsertAttendance(records: InsertAttendance[]): Promise<void> {
-  if (isDemoMode) return
-  const { error } = await supabase.from("attendance").upsert(
-    records.map((r) => ({ ...r })),
-    { onConflict: "student_id,classroom_id,date" }
-  )
-  if (error) throw error
+  if (records.length === 0) return
+  const { error } = await supabase
+    .from("attendance")
+    .upsert(records, { onConflict: "student_id,classroom_id,date" })
+  if (error) throw new Error(`Failed to save attendance: ${error.message}`)
 }
 
+/** Aggregate raw attendance rows into per-student summaries. Pure function — no I/O. */
 export function summarizeAttendance(records: Attendance[]): AttendanceSummary[] {
   const map = new Map<string, AttendanceSummary>()
   for (const r of records) {
