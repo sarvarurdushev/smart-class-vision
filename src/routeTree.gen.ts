@@ -19,6 +19,9 @@ import { Route as TeacherIndexRouteImport } from './routes/teacher/index'
 import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as MonitorIndexRouteImport } from './routes/monitor/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as TeacherFeedbackRouteImport } from './routes/teacher/feedback'
+import { Route as TeacherClassroomsRouteImport } from './routes/teacher/classrooms'
+import { Route as TeacherAnalyticsRouteImport } from './routes/teacher/analytics'
 import { Route as AdminTeachersRouteImport } from './routes/admin/teachers'
 import { Route as AdminStudentsRouteImport } from './routes/admin/students'
 import { Route as AdminParentsRouteImport } from './routes/admin/parents'
@@ -75,6 +78,21 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const TeacherFeedbackRoute = TeacherFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => TeacherRoute,
+} as any)
+const TeacherClassroomsRoute = TeacherClassroomsRouteImport.update({
+  id: '/classrooms',
+  path: '/classrooms',
+  getParentRoute: () => TeacherRoute,
+} as any)
+const TeacherAnalyticsRoute = TeacherAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => TeacherRoute,
+} as any)
 const AdminTeachersRoute = AdminTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
@@ -113,6 +131,9 @@ export interface FileRoutesByFullPath {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/teacher/analytics': typeof TeacherAnalyticsRoute
+  '/teacher/classrooms': typeof TeacherClassroomsRoute
+  '/teacher/feedback': typeof TeacherFeedbackRoute
   '/admin/': typeof AdminIndexRoute
   '/monitor/': typeof MonitorIndexRoute
   '/parent/': typeof ParentIndexRoute
@@ -126,6 +147,9 @@ export interface FileRoutesByTo {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/teacher/analytics': typeof TeacherAnalyticsRoute
+  '/teacher/classrooms': typeof TeacherClassroomsRoute
+  '/teacher/feedback': typeof TeacherFeedbackRoute
   '/admin': typeof AdminIndexRoute
   '/monitor': typeof MonitorIndexRoute
   '/parent': typeof ParentIndexRoute
@@ -144,6 +168,9 @@ export interface FileRoutesById {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/teacher/analytics': typeof TeacherAnalyticsRoute
+  '/teacher/classrooms': typeof TeacherClassroomsRoute
+  '/teacher/feedback': typeof TeacherFeedbackRoute
   '/admin/': typeof AdminIndexRoute
   '/monitor/': typeof MonitorIndexRoute
   '/parent/': typeof ParentIndexRoute
@@ -163,6 +190,9 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/teacher/analytics'
+    | '/teacher/classrooms'
+    | '/teacher/feedback'
     | '/admin/'
     | '/monitor/'
     | '/parent/'
@@ -176,6 +206,9 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/teacher/analytics'
+    | '/teacher/classrooms'
+    | '/teacher/feedback'
     | '/admin'
     | '/monitor'
     | '/parent'
@@ -193,6 +226,9 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/teacher/analytics'
+    | '/teacher/classrooms'
+    | '/teacher/feedback'
     | '/admin/'
     | '/monitor/'
     | '/parent/'
@@ -280,6 +316,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/teacher/feedback': {
+      id: '/teacher/feedback'
+      path: '/feedback'
+      fullPath: '/teacher/feedback'
+      preLoaderRoute: typeof TeacherFeedbackRouteImport
+      parentRoute: typeof TeacherRoute
+    }
+    '/teacher/classrooms': {
+      id: '/teacher/classrooms'
+      path: '/classrooms'
+      fullPath: '/teacher/classrooms'
+      preLoaderRoute: typeof TeacherClassroomsRouteImport
+      parentRoute: typeof TeacherRoute
+    }
+    '/teacher/analytics': {
+      id: '/teacher/analytics'
+      path: '/analytics'
+      fullPath: '/teacher/analytics'
+      preLoaderRoute: typeof TeacherAnalyticsRouteImport
+      parentRoute: typeof TeacherRoute
+    }
     '/admin/teachers': {
       id: '/admin/teachers'
       path: '/teachers'
@@ -361,10 +418,16 @@ const ParentRouteWithChildren =
   ParentRoute._addFileChildren(ParentRouteChildren)
 
 interface TeacherRouteChildren {
+  TeacherAnalyticsRoute: typeof TeacherAnalyticsRoute
+  TeacherClassroomsRoute: typeof TeacherClassroomsRoute
+  TeacherFeedbackRoute: typeof TeacherFeedbackRoute
   TeacherIndexRoute: typeof TeacherIndexRoute
 }
 
 const TeacherRouteChildren: TeacherRouteChildren = {
+  TeacherAnalyticsRoute: TeacherAnalyticsRoute,
+  TeacherClassroomsRoute: TeacherClassroomsRoute,
+  TeacherFeedbackRoute: TeacherFeedbackRoute,
   TeacherIndexRoute: TeacherIndexRoute,
 }
 
