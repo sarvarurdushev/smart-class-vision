@@ -1,14 +1,10 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { Outlet } from "react-router-dom"
 import { useAuth } from "@/lib/auth"
 import { isDemoMode } from "@/lib/supabase"
 import { ParentLogin } from "@/components/parent/ParentLogin"
 import { GraduationCap } from "lucide-react"
 
-export const Route = createFileRoute("/parent")({
-  component: ParentLayout,
-})
-
-function ParentLayout() {
+export default function ParentLayout() {
   const { user, demoParentId, loading } = useAuth()
 
   if (loading) {

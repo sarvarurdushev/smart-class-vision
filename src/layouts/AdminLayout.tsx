@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router"
+import { Link, Outlet, useLocation } from "react-router-dom"
 import {
   LayoutDashboard, GitBranch, School, Users, GraduationCap,
   Heart, ChevronLeft, Shield,
@@ -7,22 +7,17 @@ import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 
-export const Route = createFileRoute("/admin")({
-  component: AdminLayout,
-})
-
 const navItems = [
-  { to: "/admin" as const, label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/admin/branches" as const, label: "Branches", icon: GitBranch, exact: false },
-  { to: "/admin/classrooms" as const, label: "Classrooms", icon: School, exact: false },
-  { to: "/admin/teachers" as const, label: "Teachers", icon: Users, exact: false },
-  { to: "/admin/students" as const, label: "Students", icon: GraduationCap, exact: false },
-  { to: "/admin/parents" as const, label: "Parent Links", icon: Heart, exact: false },
+  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { to: "/admin/branches", label: "Branches", icon: GitBranch, exact: false },
+  { to: "/admin/classrooms", label: "Classrooms", icon: School, exact: false },
+  { to: "/admin/teachers", label: "Teachers", icon: Users, exact: false },
+  { to: "/admin/students", label: "Students", icon: GraduationCap, exact: false },
+  { to: "/admin/parents", label: "Parent Links", icon: Heart, exact: false },
 ]
 
-function AdminLayout() {
-  const { location } = useRouterState()
-  const path = location.pathname
+export default function AdminLayout() {
+  const path = useLocation().pathname
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -38,7 +33,7 @@ function AdminLayout() {
         <ScrollArea className="flex-1 py-2">
           <nav className="space-y-0.5 px-2">
             {navItems.map(({ to, label, icon: Icon, exact }) => {
-              const active = exact ? path === "/admin" || path === "/admin/" : path.startsWith(to as string)
+              const active = exact ? path === "/admin" || path === "/admin/" : path.startsWith(to)
               return (
                 <Link
                   key={to}

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import {
   GitBranch, School, Users, GraduationCap,
@@ -7,11 +7,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { getBranches, getClassrooms, getTeachers, getStudents, getParentStudents } from "@/lib/mock-data"
 
-export const Route = createFileRoute("/admin/")({
-  component: AdminDashboard,
-})
-
-function AdminDashboard() {
+export default function AdminDashboard() {
   const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: getBranches })
   const { data: classrooms = [] } = useQuery({ queryKey: ["classrooms"], queryFn: getClassrooms })
   const { data: teachers = [] } = useQuery({ queryKey: ["teachers"], queryFn: getTeachers })

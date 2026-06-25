@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { Link } from "react-router-dom"
 import {
   BookOpen, Users, GraduationCap,
   Shield, Eye, ArrowRight,
@@ -6,10 +6,6 @@ import {
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { isDemoMode } from "@/lib/supabase"
-
-export const Route = createFileRoute("/")({
-  component: LandingPage,
-})
 
 const portals = [
   {
@@ -104,7 +100,7 @@ export default function LandingPage() {
 
         {/* Stack */}
         <div className="mt-16 flex flex-wrap items-center justify-center gap-2">
-          {["React 19", "TypeScript", "Vite", "TanStack Router", "TailwindCSS v4", "ShadCN UI", "Supabase", "React Query"].map((s) => (
+          {["React 19", "TypeScript", "Vite", "React Router", "TailwindCSS v4", "ShadCN UI", "Supabase", "React Query"].map((s) => (
             <span key={s} className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
               {s}
             </span>

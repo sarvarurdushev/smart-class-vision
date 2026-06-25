@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend,
@@ -8,10 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useQuery } from "@tanstack/react-query"
 import { getAnalytics } from "@/lib/mock-data"
-
-export const Route = createFileRoute("/teacher/analytics")({
-  component: AnalyticsPage,
-})
 
 const COLORS = ["#22c55e", "#94a3b8", "#f59e0b", "#3b82f6", "#8b5cf6"]
 
@@ -42,7 +37,7 @@ const aiInsights = [
   },
 ]
 
-function AnalyticsPage() {
+export default function AnalyticsPage() {
   const { data: analytics = [], isLoading, error } = useQuery({
     queryKey: ["analytics"],
     queryFn: getAnalytics,

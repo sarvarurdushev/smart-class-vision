@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { CameraOff, Wifi, WifiOff, Brain, Users, Smile } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,9 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getClassrooms, getAnalytics } from "@/lib/mock-data"
 
-export const Route = createFileRoute("/monitor/")({
-  component: LiveFeedPage,
-})
 
 type LiveMetrics = {
   attention: number
@@ -26,7 +22,7 @@ function randomize(base: number, range: number) {
   return Math.max(0, Math.min(100, Math.round(base + (Math.random() - 0.5) * range)))
 }
 
-function LiveFeedPage() {
+export default function LiveFeedPage() {
   const { data: classrooms = [] } = useQuery({ queryKey: ["classrooms"], queryFn: getClassrooms })
   const { data: analytics = [] } = useQuery({ queryKey: ["analytics"], queryFn: getAnalytics })
 

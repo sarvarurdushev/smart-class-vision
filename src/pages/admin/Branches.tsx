@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -23,10 +22,6 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 
-export const Route = createFileRoute("/admin/branches")({
-  component: BranchesPage,
-})
-
 const schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   city: z.string().min(1, "City is required"),
@@ -37,7 +32,7 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-function BranchesPage() {
+export default function BranchesPage() {
   const queryClient = useQueryClient()
   const { data: branches = [], isLoading } = useQuery({
     queryKey: ["branches"],

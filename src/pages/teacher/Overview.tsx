@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { Users, MessageSquare, CalendarCheck, TrendingUp } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,11 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { getTeachers, getClassrooms, getStudents, getFeedback, getAttendance } from "@/lib/mock-data"
 import { summarizeAttendance } from "@/services/attendance"
 
-export const Route = createFileRoute("/teacher/")({
-  component: TeacherOverview,
-})
-
-function TeacherOverview() {
+export default function TeacherOverview() {
   const { data: teachers = [], isLoading } = useQuery({ queryKey: ["teachers"], queryFn: getTeachers })
   const { data: classrooms = [] } = useQuery({ queryKey: ["classrooms"], queryFn: getClassrooms })
   const { data: students = [] } = useQuery({ queryKey: ["students"], queryFn: getStudents })

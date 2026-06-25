@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -20,9 +19,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
-export const Route = createFileRoute("/admin/students")({
-  component: StudentsPage,
-})
 
 const schema = z.object({
   classroom_id: z.string().optional(),
@@ -38,7 +34,7 @@ const statusVariant: Record<Student["status"], "success" | "secondary" | "outlin
   active: "success", inactive: "secondary", graduated: "info", transferred: "outline",
 }
 
-function StudentsPage() {
+export default function StudentsPage() {
   const queryClient = useQueryClient()
   const { data: students = [], isLoading } = useQuery({
     queryKey: ["students"],

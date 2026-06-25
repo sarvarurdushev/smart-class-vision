@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -17,9 +16,6 @@ import type { Feedback, FeedbackCategory, FeedbackSentiment } from "@/lib/databa
 import { getStudents, getTeachers } from "@/lib/mock-data"
 import { createFeedback } from "@/services/feedback"
 
-export const Route = createFileRoute("/teacher/feedback")({
-  component: FeedbackPage,
-})
 
 const schema = z.object({
   student_id: z.string().min(1, "Select a student"),
@@ -43,7 +39,7 @@ const categoryLabels: Record<FeedbackCategory, string> = {
   general: "General",
 }
 
-function FeedbackPage() {
+export default function FeedbackPage() {
   const { data: students = [] } = useQuery({ queryKey: ["students"], queryFn: getStudents })
   const { data: teachers = [] } = useQuery({ queryKey: ["teachers"], queryFn: getTeachers })
 

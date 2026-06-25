@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { LogOut, BookOpen, MessageSquare, TrendingUp, Star } from "lucide-react"
 import {
@@ -19,9 +18,6 @@ import {
 import { summarizeAttendance } from "@/services/attendance"
 import type { Student } from "@/lib/database.types"
 
-export const Route = createFileRoute("/parent/")({
-  component: ParentDashboard,
-})
 
 const strengthsData: Record<string, string[]> = {
   s1: ["Strong in Mathematics", "Excellent class participation", "Good leadership skills"],
@@ -34,7 +30,7 @@ const recommendationsData: Record<string, string[]> = {
   s4: ["Explore science fair participation", "Maintain current study schedule"],
 }
 
-function ParentDashboard() {
+export default function ParentDashboard() {
   const { user, demoParentId, signOut } = useAuth()
   const parentId = isDemoMode ? demoParentId : user?.id
 

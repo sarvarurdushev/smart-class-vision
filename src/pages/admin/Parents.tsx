@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -20,9 +19,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-export const Route = createFileRoute("/admin/parents")({
-  component: ParentsPage,
-})
 
 const schema = z.object({
   parent_name: z.string().min(2, "Parent name required"),
@@ -32,7 +28,7 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-function ParentsPage() {
+export default function ParentsPage() {
   const queryClient = useQueryClient()
   const { data: links = [], isLoading } = useQuery({
     queryKey: ["parent_students"],

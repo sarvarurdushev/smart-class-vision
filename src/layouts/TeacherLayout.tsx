@@ -1,36 +1,33 @@
-import { createFileRoute, Outlet, Link, useRouterState } from "@tanstack/react-router"
-import { Camera, BarChart3, ChevronLeft, Cpu } from "lucide-react"
+import { Outlet, Link, useLocation } from "react-router-dom"
+import { LayoutDashboard, Users, MessageSquare, BarChart3, ChevronLeft, GraduationCap } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { isDemoMode } from "@/lib/supabase"
 import { Badge } from "@/components/ui/badge"
 
-export const Route = createFileRoute("/monitor")({
-  component: MonitorLayout,
-})
-
 const navItems = [
-  { to: "/monitor" as const, label: "Live Feed", icon: Camera, exact: true },
-  { to: "/monitor/dashboard" as const, label: "Analytics Dashboard", icon: BarChart3, exact: false },
+  { to: "/teacher", label: "Overview", icon: LayoutDashboard, exact: true },
+  { to: "/teacher/classrooms", label: "My Classrooms", icon: Users, exact: false },
+  { to: "/teacher/feedback", label: "Feedback", icon: MessageSquare, exact: false },
+  { to: "/teacher/analytics", label: "AI Insights", icon: BarChart3, exact: false },
 ]
 
-function MonitorLayout() {
-  const { location } = useRouterState()
-  const path = location.pathname
+export default function TeacherLayout() {
+  const path = useLocation().pathname
 
   return (
     <div className="flex h-screen bg-background">
       <aside className="w-60 flex-none border-r bg-card flex flex-col">
         <div className="p-5 border-b">
           <div className="flex items-center gap-2 mb-1">
-            <Cpu className="h-5 w-5 text-primary" />
-            <span className="font-semibold text-sm">AI Monitor</span>
+            <GraduationCap className="h-5 w-5 text-primary" />
+            <span className="font-semibold text-sm">Teacher Portal</span>
           </div>
           {isDemoMode && <Badge variant="secondary" className="text-xs">Demo</Badge>}
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {navItems.map(({ to, label, icon: Icon, exact }) => {
-            const active = exact ? (path === "/monitor" || path === "/monitor/") : path.startsWith(to)
+            const active = exact ? (path === "/teacher" || path === "/teacher/") : path.startsWith(to)
             return (
               <Link
                 key={to}

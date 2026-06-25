@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router"
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -11,11 +10,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { getClassrooms, getAnalytics } from "@/lib/mock-data"
 
-export const Route = createFileRoute("/monitor/dashboard")({
-  component: AnalyticsDashboard,
-})
-
-function AnalyticsDashboard() {
+export default function AnalyticsDashboard() {
   const { data: classrooms = [], isLoading: classroomsLoading } = useQuery({
     queryKey: ["classrooms"],
     queryFn: getClassrooms,

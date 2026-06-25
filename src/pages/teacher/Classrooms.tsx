@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { CalendarCheck, CheckCircle2, XCircle, Clock, MinusCircle } from "lucide-react"
 import { toast } from "sonner"
@@ -14,9 +13,6 @@ import { getClassrooms, getStudents, getAttendance } from "@/lib/mock-data"
 import { summarizeAttendance } from "@/services/attendance"
 import type { AttendanceStatus } from "@/lib/database.types"
 
-export const Route = createFileRoute("/teacher/classrooms")({
-  component: ClassroomsPage,
-})
 
 const statusConfig: Record<AttendanceStatus, { label: string; icon: React.ComponentType<{ className?: string }>; variant: "default" | "destructive" | "secondary" | "outline" }> = {
   present: { label: "Present", icon: CheckCircle2, variant: "default" },
@@ -25,7 +21,7 @@ const statusConfig: Record<AttendanceStatus, { label: string; icon: React.Compon
   excused: { label: "Excused", icon: MinusCircle, variant: "outline" },
 }
 
-function ClassroomsPage() {
+export default function ClassroomsPage() {
   const { data: classrooms = [], isLoading: classroomsLoading } = useQuery({
     queryKey: ["classrooms"],
     queryFn: getClassrooms,
