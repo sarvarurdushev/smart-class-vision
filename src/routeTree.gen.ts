@@ -22,6 +22,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as TeacherFeedbackRouteImport } from './routes/teacher/feedback'
 import { Route as TeacherClassroomsRouteImport } from './routes/teacher/classrooms'
 import { Route as TeacherAnalyticsRouteImport } from './routes/teacher/analytics'
+import { Route as MonitorDashboardRouteImport } from './routes/monitor/dashboard'
 import { Route as AdminTeachersRouteImport } from './routes/admin/teachers'
 import { Route as AdminStudentsRouteImport } from './routes/admin/students'
 import { Route as AdminParentsRouteImport } from './routes/admin/parents'
@@ -93,6 +94,11 @@ const TeacherAnalyticsRoute = TeacherAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => TeacherRoute,
 } as any)
+const MonitorDashboardRoute = MonitorDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => MonitorRoute,
+} as any)
 const AdminTeachersRoute = AdminTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/monitor/dashboard': typeof MonitorDashboardRoute
   '/teacher/analytics': typeof TeacherAnalyticsRoute
   '/teacher/classrooms': typeof TeacherClassroomsRoute
   '/teacher/feedback': typeof TeacherFeedbackRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/monitor/dashboard': typeof MonitorDashboardRoute
   '/teacher/analytics': typeof TeacherAnalyticsRoute
   '/teacher/classrooms': typeof TeacherClassroomsRoute
   '/teacher/feedback': typeof TeacherFeedbackRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/admin/parents': typeof AdminParentsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/teachers': typeof AdminTeachersRoute
+  '/monitor/dashboard': typeof MonitorDashboardRoute
   '/teacher/analytics': typeof TeacherAnalyticsRoute
   '/teacher/classrooms': typeof TeacherClassroomsRoute
   '/teacher/feedback': typeof TeacherFeedbackRoute
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/monitor/dashboard'
     | '/teacher/analytics'
     | '/teacher/classrooms'
     | '/teacher/feedback'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/monitor/dashboard'
     | '/teacher/analytics'
     | '/teacher/classrooms'
     | '/teacher/feedback'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/admin/parents'
     | '/admin/students'
     | '/admin/teachers'
+    | '/monitor/dashboard'
     | '/teacher/analytics'
     | '/teacher/classrooms'
     | '/teacher/feedback'
@@ -337,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeacherAnalyticsRouteImport
       parentRoute: typeof TeacherRoute
     }
+    '/monitor/dashboard': {
+      id: '/monitor/dashboard'
+      path: '/dashboard'
+      fullPath: '/monitor/dashboard'
+      preLoaderRoute: typeof MonitorDashboardRouteImport
+      parentRoute: typeof MonitorRoute
+    }
     '/admin/teachers': {
       id: '/admin/teachers'
       path: '/teachers'
@@ -396,10 +415,12 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface MonitorRouteChildren {
+  MonitorDashboardRoute: typeof MonitorDashboardRoute
   MonitorIndexRoute: typeof MonitorIndexRoute
 }
 
 const MonitorRouteChildren: MonitorRouteChildren = {
+  MonitorDashboardRoute: MonitorDashboardRoute,
   MonitorIndexRoute: MonitorIndexRoute,
 }
 
