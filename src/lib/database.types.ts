@@ -24,7 +24,7 @@ export type ParentRelationship =
 
 // ─── Table row types ──────────────────────────────────────────────────────────
 
-export interface Profile {
+export type Profile = {
   id: string
   full_name: string
   role: UserRole
@@ -33,7 +33,7 @@ export interface Profile {
   updated_at: string
 }
 
-export interface Branch {
+export type Branch = {
   id: string
   name: string
   address: string | null
@@ -45,7 +45,7 @@ export interface Branch {
   updated_at: string
 }
 
-export interface Classroom {
+export type Classroom = {
   id: string
   branch_id: string
   name: string
@@ -57,7 +57,7 @@ export interface Classroom {
   updated_at: string
 }
 
-export interface Teacher {
+export type Teacher = {
   id: string
   profile_id: string | null
   branch_id: string
@@ -71,14 +71,14 @@ export interface Teacher {
   updated_at: string
 }
 
-export interface TeacherClassroom {
+export type TeacherClassroom = {
   teacher_id: string
   classroom_id: string
   is_primary: boolean
   assigned_at: string
 }
 
-export interface Student {
+export type Student = {
   id: string
   classroom_id: string | null
   full_name: string
@@ -92,7 +92,7 @@ export interface Student {
   updated_at: string
 }
 
-export interface ParentStudent {
+export type ParentStudent = {
   id: string
   parent_id: string
   student_id: string
@@ -101,7 +101,7 @@ export interface ParentStudent {
   created_at: string
 }
 
-export interface Attendance {
+export type Attendance = {
   id: string
   student_id: string
   classroom_id: string
@@ -112,7 +112,7 @@ export interface Attendance {
   created_at: string
 }
 
-export interface Feedback {
+export type Feedback = {
   id: string
   student_id: string
   teacher_id: string
@@ -125,7 +125,7 @@ export interface Feedback {
   updated_at: string
 }
 
-export interface Analytics {
+export type Analytics = {
   id: string
   classroom_id: string
   student_id: string | null
@@ -171,33 +171,25 @@ export type InsertAnalytics = Omit<Analytics, "id" | "created_at">
 
 // ─── Joined / enriched types used in the UI ───────────────────────────────────
 
-export interface ClassroomWithBranch extends Classroom {
-  branch: Pick<Branch, "id" | "name">
-}
+export type ClassroomWithBranch = Classroom & { branch: Pick<Branch, "id" | "name"> }
 
-export interface TeacherWithBranch extends Teacher {
-  branch: Pick<Branch, "id" | "name">
-}
+export type TeacherWithBranch = Teacher & { branch: Pick<Branch, "id" | "name"> }
 
-export interface StudentWithClassroom extends Student {
-  classroom: Pick<Classroom, "id" | "name"> | null
-}
+export type StudentWithClassroom = Student & { classroom: Pick<Classroom, "id" | "name"> | null }
 
-export interface FeedbackWithTeacher extends Feedback {
-  teacher: Pick<Teacher, "id" | "full_name" | "subject">
-}
+export type FeedbackWithTeacher = Feedback & { teacher: Pick<Teacher, "id" | "full_name" | "subject"> }
 
-export interface AttendanceSummary {
+export type AttendanceSummary = {
   student_id: string
   total: number
   present: number
   absent: number
   late: number
   excused: number
-  rate: number // 0–100
+  rate: number
 }
 
-export interface WeeklyAnalytics {
+export type WeeklyAnalytics = {
   date: string
   attention_score: number
   engagement_score: number
@@ -207,59 +199,72 @@ export interface WeeklyAnalytics {
 }
 
 // ─── Supabase Database shape (for typed client) ───────────────────────────────
+// Matches the GenericTable shape expected by @supabase/postgrest-js.
 
-export interface Database {
+type Rels = []
+
+export type Database = {
   public: {
     Tables: {
       profiles: {
         Row: Profile
         Insert: Omit<Profile, "created_at" | "updated_at">
         Update: Partial<Omit<Profile, "id" | "created_at" | "updated_at">>
+        Relationships: Rels
       }
       branches: {
         Row: Branch
         Insert: InsertBranch
         Update: UpdateBranch
+        Relationships: Rels
       }
       classrooms: {
         Row: Classroom
         Insert: InsertClassroom
         Update: UpdateClassroom
+        Relationships: Rels
       }
       teachers: {
         Row: Teacher
         Insert: InsertTeacher
         Update: UpdateTeacher
+        Relationships: Rels
       }
       teacher_classrooms: {
         Row: TeacherClassroom
         Insert: Omit<TeacherClassroom, "assigned_at">
         Update: Partial<Pick<TeacherClassroom, "is_primary">>
+        Relationships: Rels
       }
       students: {
         Row: Student
         Insert: InsertStudent
         Update: UpdateStudent
+        Relationships: Rels
       }
       parent_students: {
         Row: ParentStudent
         Insert: InsertParentStudent
         Update: UpdateParentStudent
+        Relationships: Rels
       }
       attendance: {
         Row: Attendance
         Insert: InsertAttendance
         Update: UpdateAttendance
+        Relationships: Rels
       }
       feedback: {
         Row: Feedback
         Insert: InsertFeedback
         Update: UpdateFeedback
+        Relationships: Rels
       }
       analytics: {
         Row: Analytics
         Insert: InsertAnalytics
-        Update: never
+        Update: Partial<Pick<Analytics, "ai_insights">>
+        Relationships: Rels
       }
     }
     Views: Record<string, never>
