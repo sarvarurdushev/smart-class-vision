@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -13,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Feedback, FeedbackCategory, FeedbackSentiment } from "@/lib/database.types"
-import { mockFeedback, mockStudents } from "@/lib/mock-data"
+import { getStudents, getTeachers } from "@/lib/mock-data"
 import { createFeedback } from "@/services/feedback"
 
 export const Route = createFileRoute("/teacher/feedback")({
@@ -29,8 +30,6 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-const MY_STUDENTS = mockStudents.filter((s) => ["c1", "c2"].includes(s.classroom_id ?? ""))
-
 const sentimentColors: Record<FeedbackSentiment, "default" | "secondary" | "destructive"> = {
   positive: "default",
   neutral: "secondary",
@@ -45,8 +44,13 @@ const categoryLabels: Record<FeedbackCategory, string> = {
 }
 
 function FeedbackPage() {
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>(mockFeedback.filter((f) => f.teacher_id === "t1"))
+  const { data: students = [] } = useQuery({ queryKey: ["students"], queryFn: getStudents })
+  const { data: teachers = [] } = useQuery({ queryKey: ["teachers"], queryFn: getTeachers })
+
+  const [feedbacks, setFeedbacks] = useState<Feedback[]>([])
   const [open, setOpen] = useState(false)
+
+  const teacher = teachers[0]
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -58,11 +62,15 @@ function FeedbackPage() {
   const watchedSentiment = watch("sentiment")
 
   async function onSubmit(values: FormValues) {
+    if (!teacher) {
+      toast.error("No teacher profile found.")
+      return
+    }
     try {
       await createFeedback({
         student_id: values.student_id,
-        teacher_id: "t1",
-        classroom_id: MY_STUDENTS.find((s) => s.id === values.student_id)?.classroom_id ?? null,
+        teacher_id: teacher.id,
+        classroom_id: students.find((s) => s.id === values.student_id)?.classroom_id ?? null,
         content: values.content,
         category: values.category,
         sentiment: values.sentiment,
@@ -71,8 +79,8 @@ function FeedbackPage() {
       const newFb: Feedback = {
         id: `f${Date.now()}`,
         student_id: values.student_id,
-        teacher_id: "t1",
-        classroom_id: MY_STUDENTS.find((s) => s.id === values.student_id)?.classroom_id ?? null,
+        teacher_id: teacher.id,
+        classroom_id: students.find((s) => s.id === values.student_id)?.classroom_id ?? null,
         content: values.content,
         category: values.category,
         sentiment: values.sentiment,
@@ -101,7 +109,7 @@ function FeedbackPage() {
 
       <div className="space-y-3">
         {feedbacks.map((fb) => {
-          const student = mockStudents.find((s) => s.id === fb.student_id)
+          const student = students.find((s) => s.id === fb.student_id)
           return (
             <Card key={fb.id}>
               <CardContent className="p-4">
@@ -145,7 +153,7 @@ function FeedbackPage() {
                   <SelectValue placeholder="Select student" />
                 </SelectTrigger>
                 <SelectContent>
-                  {MY_STUDENTS.map((s) => (
+                  {students.map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
                   ))}
                 </SelectContent>

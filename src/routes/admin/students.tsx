@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -7,7 +8,7 @@ import { toast } from "sonner"
 import { PlusIcon, PencilIcon, Trash2Icon, GraduationCap } from "lucide-react"
 
 import type { Student } from "@/lib/database.types"
-import { mockStudents, mockClassrooms, mockBranches } from "@/lib/mock-data"
+import { getStudents, getClassrooms, getBranches } from "@/lib/mock-data"
 import { isDemoMode, supabase } from "@/lib/supabase"
 
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,20 @@ const statusVariant: Record<Student["status"], "success" | "secondary" | "outlin
 }
 
 function StudentsPage() {
-  const [students, setStudents] = useState<Student[]>(mockStudents)
+  const queryClient = useQueryClient()
+  const { data: students = [], isLoading } = useQuery({
+    queryKey: ["students"],
+    queryFn: getStudents,
+  })
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ["classrooms"],
+    queryFn: getClassrooms,
+  })
+  const { data: branches = [] } = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+  })
+
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Student | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -70,10 +84,15 @@ function StudentsPage() {
     }
     if (isDemoMode) {
       if (editing) {
-        setStudents((prev) => prev.map((s) => s.id === editing.id ? { ...s, ...payload, updated_at: new Date().toISOString() } : s))
+        queryClient.setQueryData<Student[]>(["students"], (prev = []) =>
+          prev.map((s) => s.id === editing.id ? { ...s, ...payload, updated_at: new Date().toISOString() } : s)
+        )
         toast.success("Student updated (demo mode)")
       } else {
-        setStudents((prev) => [...prev, { id: `s${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }])
+        queryClient.setQueryData<Student[]>(["students"], (prev = []) => [
+          ...prev,
+          { id: `s${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        ])
         toast.success("Student added (demo mode)")
       }
       setOpen(false); return
@@ -86,27 +105,33 @@ function StudentsPage() {
       if (error) { toast.error(error.message); return }
     }
     toast.success(editing ? "Student updated" : "Student added")
+    queryClient.invalidateQueries({ queryKey: ["students"] })
     setOpen(false)
   }
 
   async function handleDelete() {
     if (!deleteId) return
-    if (isDemoMode) { setStudents((prev) => prev.filter((s) => s.id !== deleteId)); toast.success("Deleted (demo mode)") }
-    else {
+    if (isDemoMode) {
+      queryClient.setQueryData<Student[]>(["students"], (prev = []) => prev.filter((s) => s.id !== deleteId))
+      toast.success("Deleted (demo mode)")
+    } else {
       const { error } = await supabase.from("students").delete().eq("id", deleteId)
       if (error) { toast.error(error.message); return }
       toast.success("Student deleted")
+      queryClient.invalidateQueries({ queryKey: ["students"] })
     }
     setDeleteId(null)
   }
 
   function getClassName(id: string | null) {
-    return mockClassrooms.find((c) => c.id === id)?.name ?? "—"
+    return classrooms.find((c) => c.id === id)?.name ?? "—"
   }
 
   function initials(name: string) {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
   }
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
 
   return (
     <div className="p-6 space-y-6">
@@ -124,7 +149,7 @@ function StudentsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All classes</SelectItem>
-              {mockClassrooms.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+              {classrooms.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <Button onClick={openAdd} size="sm"><PlusIcon className="size-4" /> Add Student</Button>
@@ -172,6 +197,13 @@ function StudentsPage() {
                 </TableCell>
               </TableRow>
             ))}
+            {filtered.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground text-sm py-8">
+                  No students found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -191,8 +223,8 @@ function StudentsPage() {
                 <Select value={watch("classroom_id") ?? ""} onValueChange={(v) => setValue("classroom_id", v)}>
                   <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                   <SelectContent>
-                    {mockBranches.map((branch) => {
-                      const branchClasses = mockClassrooms.filter((c) => c.branch_id === branch.id)
+                    {branches.map((branch) => {
+                      const branchClasses = classrooms.filter((c) => c.branch_id === branch.id)
                       return branchClasses.length > 0 ? (
                         <div key={branch.id}>
                           <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">{branch.city}</div>

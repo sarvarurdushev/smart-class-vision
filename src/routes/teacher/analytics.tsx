@@ -6,31 +6,14 @@ import {
 import { Brain, TrendingUp, Smile, AlertCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { mockAnalytics } from "@/lib/mock-data"
+import { useQuery } from "@tanstack/react-query"
+import { getAnalytics } from "@/lib/mock-data"
 
 export const Route = createFileRoute("/teacher/analytics")({
   component: AnalyticsPage,
 })
 
 const COLORS = ["#22c55e", "#94a3b8", "#f59e0b", "#3b82f6", "#8b5cf6"]
-
-const latest = mockAnalytics[mockAnalytics.length - 1]
-
-const weeklyData = mockAnalytics.map((a) => ({
-  date: new Date(a.date).toLocaleDateString("en-US", { weekday: "short" }),
-  attention: a.attention_score ?? 0,
-  engagement: a.engagement_score ?? 0,
-}))
-
-const emotionData = latest
-  ? [
-      { name: "Happy", value: latest.emotion_happy ?? 0 },
-      { name: "Neutral", value: latest.emotion_neutral ?? 0 },
-      { name: "Confused", value: latest.emotion_confused ?? 0 },
-      { name: "Sad", value: latest.emotion_sad ?? 0 },
-      { name: "Surprised", value: latest.emotion_surprised ?? 0 },
-    ]
-  : []
 
 const aiInsights = [
   {
@@ -60,6 +43,32 @@ const aiInsights = [
 ]
 
 function AnalyticsPage() {
+  const { data: analytics = [], isLoading, error } = useQuery({
+    queryKey: ["analytics"],
+    queryFn: getAnalytics,
+  })
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
+  if (error) return <div className="p-6 text-destructive text-sm">Failed to load analytics.</div>
+
+  const latest = analytics[analytics.length - 1]
+
+  const weeklyData = analytics.map((a) => ({
+    date: new Date(a.date).toLocaleDateString("en-US", { weekday: "short" }),
+    attention: a.attention_score ?? 0,
+    engagement: a.engagement_score ?? 0,
+  }))
+
+  const emotionData = latest
+    ? [
+        { name: "Happy", value: latest.emotion_happy ?? 0 },
+        { name: "Neutral", value: latest.emotion_neutral ?? 0 },
+        { name: "Confused", value: latest.emotion_confused ?? 0 },
+        { name: "Sad", value: latest.emotion_sad ?? 0 },
+        { name: "Surprised", value: latest.emotion_surprised ?? 0 },
+      ]
+    : []
+
   return (
     <div className="p-6 space-y-6">
       <div>

@@ -8,36 +8,60 @@ import { Calendar, TrendingUp, Brain, Award } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useState } from "react"
-import { mockClassrooms, mockAnalytics } from "@/lib/mock-data"
+import { useQuery } from "@tanstack/react-query"
+import { getClassrooms, getAnalytics } from "@/lib/mock-data"
 
 export const Route = createFileRoute("/monitor/dashboard")({
   component: AnalyticsDashboard,
 })
 
-const weeklyData = mockAnalytics.map((a) => ({
-  date: new Date(a.date).toLocaleDateString("en-US", { weekday: "short" }),
-  attention: a.attention_score ?? 0,
-  engagement: a.engagement_score ?? 0,
-  happy: a.emotion_happy ?? 0,
-  neutral: a.emotion_neutral ?? 0,
-  confused: a.emotion_confused ?? 0,
-}))
-
-const radarData = [
-  { subject: "Attention", value: Math.round(weeklyData.reduce((s, d) => s + d.attention, 0) / weeklyData.length) },
-  { subject: "Engagement", value: Math.round(weeklyData.reduce((s, d) => s + d.engagement, 0) / weeklyData.length) },
-  { subject: "Happiness", value: Math.round(weeklyData.reduce((s, d) => s + d.happy, 0) / weeklyData.length) },
-  { subject: "Focus", value: 100 - Math.round(weeklyData.reduce((s, d) => s + d.confused, 0) / weeklyData.length) },
-  { subject: "Positivity", value: Math.round(weeklyData.reduce((s, d) => s + (d.happy + d.neutral), 0) / weeklyData.length) },
-]
-
-const avgAttention = radarData[0].value
-const avgEngagement = radarData[1].value
-const sessionCount = mockAnalytics.length
-const bestDay = weeklyData.reduce((best, d) => d.attention > best.attention ? d : best, weeklyData[0])
-
 function AnalyticsDashboard() {
-  const [selectedClassroom, setSelectedClassroom] = useState(mockClassrooms[0]?.id ?? "")
+  const { data: classrooms = [], isLoading: classroomsLoading } = useQuery({
+    queryKey: ["classrooms"],
+    queryFn: getClassrooms,
+  })
+  const { data: analytics = [], isLoading: analyticsLoading } = useQuery({
+    queryKey: ["analytics"],
+    queryFn: getAnalytics,
+  })
+
+  const [selectedClassroom, setSelectedClassroom] = useState("")
+
+  const isLoading = classroomsLoading || analyticsLoading
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
+
+  const activeClassroom = selectedClassroom || classrooms[0]?.id || ""
+
+  const weeklyData = analytics
+    .filter((a) => !activeClassroom || a.classroom_id === activeClassroom)
+    .map((a) => ({
+      date: new Date(a.date).toLocaleDateString("en-US", { weekday: "short" }),
+      attention: a.attention_score ?? 0,
+      engagement: a.engagement_score ?? 0,
+      happy: a.emotion_happy ?? 0,
+      neutral: a.emotion_neutral ?? 0,
+      confused: a.emotion_confused ?? 0,
+    }))
+
+  function safeAvg(key: keyof typeof weeklyData[0]) {
+    if (weeklyData.length === 0) return 0
+    return Math.round(weeklyData.reduce((s, d) => s + (d[key] as number), 0) / weeklyData.length)
+  }
+
+  const radarData = [
+    { subject: "Attention", value: safeAvg("attention") },
+    { subject: "Engagement", value: safeAvg("engagement") },
+    { subject: "Happiness", value: safeAvg("happy") },
+    { subject: "Focus", value: 100 - safeAvg("confused") },
+    { subject: "Positivity", value: Math.round(safeAvg("happy") + safeAvg("neutral")) },
+  ]
+
+  const avgAttention = radarData[0].value
+  const avgEngagement = radarData[1].value
+  const sessionCount = analytics.length
+  const bestDay = weeklyData.length > 0
+    ? weeklyData.reduce((best, d) => d.attention > best.attention ? d : best, weeklyData[0])
+    : null
 
   return (
     <div className="p-6 space-y-6">
@@ -46,12 +70,12 @@ function AnalyticsDashboard() {
           <h1 className="text-2xl font-bold">Analytics Dashboard</h1>
           <p className="text-muted-foreground text-sm mt-1">7-day classroom performance overview</p>
         </div>
-        <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
+        <Select value={activeClassroom} onValueChange={setSelectedClassroom}>
           <SelectTrigger className="w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {mockClassrooms.map((c) => (
+            {classrooms.map((c) => (
               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
           </SelectContent>

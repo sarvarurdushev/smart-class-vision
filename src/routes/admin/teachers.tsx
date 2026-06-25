@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -7,7 +8,7 @@ import { toast } from "sonner"
 import { PlusIcon, PencilIcon, Trash2Icon, Users } from "lucide-react"
 
 import type { Teacher } from "@/lib/database.types"
-import { mockTeachers, mockBranches } from "@/lib/mock-data"
+import { getTeachers, getBranches } from "@/lib/mock-data"
 import { isDemoMode, supabase } from "@/lib/supabase"
 
 import { Button } from "@/components/ui/button"
@@ -35,7 +36,16 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 function TeachersPage() {
-  const [teachers, setTeachers] = useState<Teacher[]>(mockTeachers)
+  const queryClient = useQueryClient()
+  const { data: teachers = [], isLoading } = useQuery({
+    queryKey: ["teachers"],
+    queryFn: getTeachers,
+  })
+  const { data: branches = [] } = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+  })
+
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Teacher | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -60,10 +70,15 @@ function TeachersPage() {
     const payload = { ...values, subject: values.subject || null, phone: values.phone || null, hire_date: values.hire_date || null, profile_id: null }
     if (isDemoMode) {
       if (editing) {
-        setTeachers((prev) => prev.map((t) => t.id === editing.id ? { ...t, ...payload, updated_at: new Date().toISOString() } : t))
+        queryClient.setQueryData<Teacher[]>(["teachers"], (prev = []) =>
+          prev.map((t) => t.id === editing.id ? { ...t, ...payload, updated_at: new Date().toISOString() } : t)
+        )
         toast.success("Teacher updated (demo mode)")
       } else {
-        setTeachers((prev) => [...prev, { id: `t${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }])
+        queryClient.setQueryData<Teacher[]>(["teachers"], (prev = []) => [
+          ...prev,
+          { id: `t${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        ])
         toast.success("Teacher added (demo mode)")
       }
       setOpen(false); return
@@ -76,16 +91,20 @@ function TeachersPage() {
       if (error) { toast.error(error.message); return }
     }
     toast.success(editing ? "Teacher updated" : "Teacher added")
+    queryClient.invalidateQueries({ queryKey: ["teachers"] })
     setOpen(false)
   }
 
   async function handleDelete() {
     if (!deleteId) return
-    if (isDemoMode) { setTeachers((prev) => prev.filter((t) => t.id !== deleteId)); toast.success("Deleted (demo mode)") }
-    else {
+    if (isDemoMode) {
+      queryClient.setQueryData<Teacher[]>(["teachers"], (prev = []) => prev.filter((t) => t.id !== deleteId))
+      toast.success("Deleted (demo mode)")
+    } else {
       const { error } = await supabase.from("teachers").delete().eq("id", deleteId)
       if (error) { toast.error(error.message); return }
       toast.success("Teacher deleted")
+      queryClient.invalidateQueries({ queryKey: ["teachers"] })
     }
     setDeleteId(null)
   }
@@ -93,6 +112,8 @@ function TeachersPage() {
   function initials(name: string) {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
   }
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
 
   return (
     <div className="p-6 space-y-6">
@@ -130,7 +151,7 @@ function TeachersPage() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline">{mockBranches.find((b) => b.id === t.branch_id)?.city ?? t.branch_id}</Badge>
+                  <Badge variant="outline">{branches.find((b) => b.id === t.branch_id)?.city ?? t.branch_id}</Badge>
                 </TableCell>
                 <TableCell>{t.subject ?? "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{t.email}</TableCell>
@@ -145,6 +166,13 @@ function TeachersPage() {
                 </TableCell>
               </TableRow>
             ))}
+            {teachers.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
+                  No teachers found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -157,7 +185,7 @@ function TeachersPage() {
               <Label>Branch *</Label>
               <Select value={watch("branch_id")} onValueChange={(v) => setValue("branch_id", v)}>
                 <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
-                <SelectContent>{mockBranches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
               {errors.branch_id && <p className="text-xs text-destructive">{errors.branch_id.message}</p>}
             </div>

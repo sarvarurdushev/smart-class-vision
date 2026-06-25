@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -7,7 +8,7 @@ import { toast } from "sonner"
 import { PlusIcon, Trash2Icon, Heart, Link2 } from "lucide-react"
 
 import type { ParentStudent } from "@/lib/database.types"
-import { mockParentStudents, mockProfiles, mockStudents, mockClassrooms } from "@/lib/mock-data"
+import { getParentStudents, getProfiles, getStudents, getClassrooms } from "@/lib/mock-data"
 import { isDemoMode, supabase } from "@/lib/supabase"
 
 import { Button } from "@/components/ui/button"
@@ -32,7 +33,24 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 function ParentsPage() {
-  const [links, setLinks] = useState<ParentStudent[]>(mockParentStudents)
+  const queryClient = useQueryClient()
+  const { data: links = [], isLoading } = useQuery({
+    queryKey: ["parent_students"],
+    queryFn: getParentStudents,
+  })
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["profiles"],
+    queryFn: getProfiles,
+  })
+  const { data: students = [] } = useQuery({
+    queryKey: ["students"],
+    queryFn: getStudents,
+  })
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ["classrooms"],
+    queryFn: getClassrooms,
+  })
+
   const [open, setOpen] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
@@ -46,15 +64,13 @@ function ParentsPage() {
   }
 
   async function onSubmit(values: FormValues) {
-    // In a real flow, we'd look up or create the parent profile by email, then link.
-    // Demo: generate a fake parent_id from the name.
     const fakeParentId = `parent-${Date.now()}`
     const newLink: ParentStudent = {
       id: `ps${Date.now()}`, parent_id: fakeParentId, student_id: values.student_id,
       relationship: values.relationship, is_primary: true, created_at: new Date().toISOString(),
     }
     if (isDemoMode) {
-      setLinks((prev) => [...prev, newLink])
+      queryClient.setQueryData<ParentStudent[]>(["parent_students"], (prev = []) => [...prev, newLink])
       toast.success(`Linked ${values.parent_name} to student (demo mode)`)
       setOpen(false); return
     }
@@ -64,32 +80,38 @@ function ParentsPage() {
     })
     if (error) { toast.error(error.message); return }
     toast.success("Parent linked to student")
+    queryClient.invalidateQueries({ queryKey: ["parent_students"] })
     setOpen(false)
   }
 
   async function handleDelete() {
     if (!deleteId) return
-    if (isDemoMode) { setLinks((prev) => prev.filter((l) => l.id !== deleteId)); toast.success("Link removed (demo mode)") }
-    else {
+    if (isDemoMode) {
+      queryClient.setQueryData<ParentStudent[]>(["parent_students"], (prev = []) => prev.filter((l) => l.id !== deleteId))
+      toast.success("Link removed (demo mode)")
+    } else {
       const { error } = await supabase.from("parent_students").delete().eq("id", deleteId)
       if (error) { toast.error(error.message); return }
       toast.success("Link removed")
+      queryClient.invalidateQueries({ queryKey: ["parent_students"] })
     }
     setDeleteId(null)
   }
 
   function getStudentName(id: string) {
-    return mockStudents.find((s) => s.id === id)?.full_name ?? id
+    return students.find((s) => s.id === id)?.full_name ?? id
   }
 
   function getStudentClass(id: string) {
-    const student = mockStudents.find((s) => s.id === id)
-    return mockClassrooms.find((c) => c.id === student?.classroom_id)?.name ?? "—"
+    const student = students.find((s) => s.id === id)
+    return classrooms.find((c) => c.id === student?.classroom_id)?.name ?? "—"
   }
 
   function getParentName(id: string) {
-    return mockProfiles.find((p) => p.id === id)?.full_name ?? id
+    return profiles.find((p) => p.id === id)?.full_name ?? id
   }
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
 
   return (
     <div className="p-6 space-y-6">
@@ -146,6 +168,13 @@ function ParentsPage() {
                 </TableCell>
               </TableRow>
             ))}
+            {links.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
+                  No parent links yet.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -171,7 +200,7 @@ function ParentsPage() {
               <Select value={watch("student_id")} onValueChange={(v) => setValue("student_id", v)}>
                 <SelectTrigger><SelectValue placeholder="Select student" /></SelectTrigger>
                 <SelectContent>
-                  {mockStudents.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
+                  {students.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.student_id && <p className="text-xs text-destructive">{errors.student_id.message}</p>}

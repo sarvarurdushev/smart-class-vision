@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { CameraOff, Wifi, WifiOff, Brain, Users, Smile } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { mockClassrooms, mockAnalytics } from "@/lib/mock-data"
+import { getClassrooms, getAnalytics } from "@/lib/mock-data"
 
 export const Route = createFileRoute("/monitor/")({
   component: LiveFeedPage,
@@ -25,19 +26,22 @@ function randomize(base: number, range: number) {
   return Math.max(0, Math.min(100, Math.round(base + (Math.random() - 0.5) * range)))
 }
 
-const SEED = mockAnalytics[mockAnalytics.length - 1]
-
 function LiveFeedPage() {
+  const { data: classrooms = [] } = useQuery({ queryKey: ["classrooms"], queryFn: getClassrooms })
+  const { data: analytics = [] } = useQuery({ queryKey: ["analytics"], queryFn: getAnalytics })
+
+  const seed = analytics[analytics.length - 1]
+
   const [isLive, setIsLive] = useState(false)
-  const [selectedClassroom, setSelectedClassroom] = useState(mockClassrooms[0]?.id ?? "")
+  const [selectedClassroom, setSelectedClassroom] = useState("")
   const [metrics, setMetrics] = useState<LiveMetrics>({
-    attention: SEED?.attention_score ?? 75,
-    engagement: SEED?.engagement_score ?? 70,
+    attention: seed?.attention_score ?? 75,
+    engagement: seed?.engagement_score ?? 70,
     studentCount: 24,
-    emotionHappy: SEED?.emotion_happy ?? 45,
-    emotionNeutral: SEED?.emotion_neutral ?? 35,
-    emotionConfused: SEED?.emotion_confused ?? 12,
-    emotionSad: SEED?.emotion_sad ?? 8,
+    emotionHappy: seed?.emotion_happy ?? 45,
+    emotionNeutral: seed?.emotion_neutral ?? 35,
+    emotionConfused: seed?.emotion_confused ?? 12,
+    emotionSad: seed?.emotion_sad ?? 8,
   })
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -60,7 +64,8 @@ function LiveFeedPage() {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
   }, [isLive])
 
-  const classroom = mockClassrooms.find((c) => c.id === selectedClassroom)
+  const activeClassroomId = selectedClassroom || classrooms[0]?.id || ""
+  const classroom = classrooms.find((c) => c.id === activeClassroomId)
 
   const attentionColor = metrics.attention >= 70 ? "bg-green-500" : metrics.attention >= 50 ? "bg-yellow-500" : "bg-red-500"
   const engagementColor = metrics.engagement >= 70 ? "bg-green-500" : metrics.engagement >= 50 ? "bg-yellow-500" : "bg-red-500"
@@ -73,12 +78,12 @@ function LiveFeedPage() {
           <p className="text-muted-foreground text-sm mt-1">Real-time attention and emotion monitoring</p>
         </div>
         <div className="flex items-center gap-3">
-          <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
+          <Select value={activeClassroomId} onValueChange={setSelectedClassroom}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {mockClassrooms.map((c) => (
+              {classrooms.map((c) => (
                 <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
               ))}
             </SelectContent>

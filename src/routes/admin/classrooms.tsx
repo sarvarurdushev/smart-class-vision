@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -7,7 +8,7 @@ import { toast } from "sonner"
 import { PlusIcon, PencilIcon, Trash2Icon, School } from "lucide-react"
 
 import type { Classroom } from "@/lib/database.types"
-import { mockClassrooms, mockBranches } from "@/lib/mock-data"
+import { getClassrooms, getBranches } from "@/lib/mock-data"
 import { isDemoMode, supabase } from "@/lib/supabase"
 
 import { Button } from "@/components/ui/button"
@@ -33,7 +34,16 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 function ClassroomsPage() {
-  const [classrooms, setClassrooms] = useState<Classroom[]>(mockClassrooms)
+  const queryClient = useQueryClient()
+  const { data: classrooms = [], isLoading } = useQuery({
+    queryKey: ["classrooms"],
+    queryFn: getClassrooms,
+  })
+  const { data: branches = [] } = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+  })
+
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Classroom | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -61,10 +71,15 @@ function ClassroomsPage() {
     const payload = { ...values, grade_level: values.grade_level || null, room_number: values.room_number || null }
     if (isDemoMode) {
       if (editing) {
-        setClassrooms((prev) => prev.map((c) => c.id === editing.id ? { ...c, ...payload, updated_at: new Date().toISOString() } : c))
+        queryClient.setQueryData<Classroom[]>(["classrooms"], (prev = []) =>
+          prev.map((c) => c.id === editing.id ? { ...c, ...payload, updated_at: new Date().toISOString() } : c)
+        )
         toast.success("Classroom updated (demo mode)")
       } else {
-        setClassrooms((prev) => [...prev, { id: `c${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }])
+        queryClient.setQueryData<Classroom[]>(["classrooms"], (prev = []) => [
+          ...prev,
+          { id: `c${Date.now()}`, ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        ])
         toast.success("Classroom added (demo mode)")
       }
       setOpen(false); return
@@ -78,23 +93,29 @@ function ClassroomsPage() {
       if (error) { toast.error(error.message); return }
       toast.success("Classroom added")
     }
+    queryClient.invalidateQueries({ queryKey: ["classrooms"] })
     setOpen(false)
   }
 
   async function handleDelete() {
     if (!deleteId) return
-    if (isDemoMode) { setClassrooms((prev) => prev.filter((c) => c.id !== deleteId)); toast.success("Deleted (demo mode)") }
-    else {
+    if (isDemoMode) {
+      queryClient.setQueryData<Classroom[]>(["classrooms"], (prev = []) => prev.filter((c) => c.id !== deleteId))
+      toast.success("Deleted (demo mode)")
+    } else {
       const { error } = await supabase.from("classrooms").delete().eq("id", deleteId)
       if (error) { toast.error(error.message); return }
       toast.success("Classroom deleted")
+      queryClient.invalidateQueries({ queryKey: ["classrooms"] })
     }
     setDeleteId(null)
   }
 
   function getBranchName(id: string) {
-    return mockBranches.find((b) => b.id === id)?.city ?? id
+    return branches.find((b) => b.id === id)?.city ?? id
   }
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
 
   return (
     <div className="p-6 space-y-6">
@@ -112,7 +133,7 @@ function ClassroomsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All branches</SelectItem>
-              {mockBranches.map((b) => (
+              {branches.map((b) => (
                 <SelectItem key={b.id} value={b.id}>{b.city}</SelectItem>
               ))}
             </SelectContent>
@@ -153,6 +174,13 @@ function ClassroomsPage() {
                 </TableCell>
               </TableRow>
             ))}
+            {filtered.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground text-sm py-8">
+                  No classrooms found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -166,7 +194,7 @@ function ClassroomsPage() {
               <Select value={watch("branch_id")} onValueChange={(v) => setValue("branch_id", v)}>
                 <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
                 <SelectContent>
-                  {mockBranches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                 </SelectContent>
               </Select>
               {errors.branch_id && <p className="text-xs text-destructive">{errors.branch_id.message}</p>}

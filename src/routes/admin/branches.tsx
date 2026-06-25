@@ -1,13 +1,14 @@
-import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
+import { useState } from "react"
 import { PlusIcon, PencilIcon, Trash2Icon, GitBranch } from "lucide-react"
 
 import type { Branch } from "@/lib/database.types"
-import { mockBranches } from "@/lib/mock-data"
+import { getBranches } from "@/lib/mock-data"
 import { isDemoMode } from "@/lib/supabase"
 import { supabase } from "@/lib/supabase"
 
@@ -37,7 +38,12 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 function BranchesPage() {
-  const [branches, setBranches] = useState<Branch[]>(mockBranches)
+  const queryClient = useQueryClient()
+  const { data: branches = [], isLoading } = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+  })
+
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Branch | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -64,7 +70,9 @@ function BranchesPage() {
   async function onSubmit(values: FormValues) {
     if (isDemoMode) {
       if (editing) {
-        setBranches((prev) => prev.map((b) => b.id === editing.id ? { ...b, ...values, city: values.city, updated_at: new Date().toISOString() } : b))
+        queryClient.setQueryData<Branch[]>(["branches"], (prev = []) =>
+          prev.map((b) => b.id === editing.id ? { ...b, ...values, city: values.city, updated_at: new Date().toISOString() } : b)
+        )
         toast.success("Branch updated (demo mode — not saved to database)")
       } else {
         const newBranch: Branch = {
@@ -72,7 +80,7 @@ function BranchesPage() {
           phone: values.phone ?? null, email: values.email ?? null,
           created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         }
-        setBranches((prev) => [...prev, newBranch])
+        queryClient.setQueryData<Branch[]>(["branches"], (prev = []) => [...prev, newBranch])
         toast.success("Branch added (demo mode — not saved to database)")
       }
       setOpen(false)
@@ -91,23 +99,25 @@ function BranchesPage() {
       if (error) { toast.error(error.message); return }
       toast.success("Branch added")
     }
+    queryClient.invalidateQueries({ queryKey: ["branches"] })
     setOpen(false)
   }
-
-  function confirmDelete(id: string) { setDeleteId(id) }
 
   async function handleDelete() {
     if (!deleteId) return
     if (isDemoMode) {
-      setBranches((prev) => prev.filter((b) => b.id !== deleteId))
+      queryClient.setQueryData<Branch[]>(["branches"], (prev = []) => prev.filter((b) => b.id !== deleteId))
       toast.success("Branch deleted (demo mode)")
     } else {
       const { error } = await supabase.from("branches").delete().eq("id", deleteId)
       if (error) { toast.error(error.message); return }
       toast.success("Branch deleted")
+      queryClient.invalidateQueries({ queryKey: ["branches"] })
     }
     setDeleteId(null)
   }
+
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
 
   return (
     <div className="p-6 space-y-6">
@@ -150,18 +160,24 @@ function BranchesPage() {
                     <Button variant="ghost" size="icon" onClick={() => openEdit(b)}>
                       <PencilIcon className="size-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => confirmDelete(b.id)}>
+                    <Button variant="ghost" size="icon" onClick={() => setDeleteId(b.id)}>
                       <Trash2Icon className="size-3.5 text-destructive" />
                     </Button>
                   </div>
                 </TableCell>
               </TableRow>
             ))}
+            {branches.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
+                  No branches yet. Click "Add Branch" to get started.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
 
-      {/* Add / Edit dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -209,7 +225,6 @@ function BranchesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirmation */}
       <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

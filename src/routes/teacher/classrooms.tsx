@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { CalendarCheck, CheckCircle2, XCircle, Clock, MinusCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,15 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { mockClassrooms, mockStudents, mockAttendance } from "@/lib/mock-data"
+import { getClassrooms, getStudents, getAttendance } from "@/lib/mock-data"
 import { summarizeAttendance } from "@/services/attendance"
 import type { AttendanceStatus } from "@/lib/database.types"
 
 export const Route = createFileRoute("/teacher/classrooms")({
   component: ClassroomsPage,
 })
-
-const MY_CLASSROOMS = mockClassrooms.filter((c) => ["c1", "c2"].includes(c.id))
 
 const statusConfig: Record<AttendanceStatus, { label: string; icon: React.ComponentType<{ className?: string }>; variant: "default" | "destructive" | "secondary" | "outline" }> = {
   present: { label: "Present", icon: CheckCircle2, variant: "default" },
@@ -27,12 +26,29 @@ const statusConfig: Record<AttendanceStatus, { label: string; icon: React.Compon
 }
 
 function ClassroomsPage() {
-  const [selectedClassroom, setSelectedClassroom] = useState(MY_CLASSROOMS[0]?.id ?? "")
+  const { data: classrooms = [], isLoading: classroomsLoading } = useQuery({
+    queryKey: ["classrooms"],
+    queryFn: getClassrooms,
+  })
+  const { data: students = [], isLoading: studentsLoading } = useQuery({
+    queryKey: ["students"],
+    queryFn: getStudents,
+  })
+  const { data: attendance = [] } = useQuery({
+    queryKey: ["attendance"],
+    queryFn: getAttendance,
+  })
+
+  const [selectedClassroom, setSelectedClassroom] = useState("")
   const [attendanceMap, setAttendanceMap] = useState<Record<string, AttendanceStatus>>({})
 
-  const classroom = MY_CLASSROOMS.find((c) => c.id === selectedClassroom)
-  const students = mockStudents.filter((s) => s.classroom_id === selectedClassroom)
-  const summaries = summarizeAttendance(mockAttendance.filter((a) => a.classroom_id === selectedClassroom))
+  const isLoading = classroomsLoading || studentsLoading
+  if (isLoading) return <div className="p-6 text-muted-foreground text-sm">Loading…</div>
+
+  const activeClassroomId = selectedClassroom || classrooms[0]?.id || ""
+  const classroom = classrooms.find((c) => c.id === activeClassroomId)
+  const classStudents = students.filter((s) => s.classroom_id === activeClassroomId)
+  const summaries = summarizeAttendance(attendance.filter((a) => a.classroom_id === activeClassroomId))
 
   function markAttendance(studentId: string, status: AttendanceStatus) {
     setAttendanceMap((prev) => ({ ...prev, [studentId]: status }))
@@ -46,12 +62,12 @@ function ClassroomsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">My Classrooms</h1>
-        <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
+        <Select value={activeClassroomId} onValueChange={setSelectedClassroom}>
           <SelectTrigger className="w-48">
             <SelectValue placeholder="Select classroom" />
           </SelectTrigger>
           <SelectContent>
-            {MY_CLASSROOMS.map((c) => (
+            {classrooms.map((c) => (
               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
           </SelectContent>
@@ -62,7 +78,7 @@ function ClassroomsPage() {
         <div className="grid grid-cols-3 gap-4 text-sm">
           <Card><CardContent className="p-4"><p className="text-muted-foreground">Grade</p><p className="font-semibold">{classroom.grade_level}</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-muted-foreground">Room</p><p className="font-semibold">{classroom.room_number}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-muted-foreground">Capacity</p><p className="font-semibold">{students.length} / {classroom.capacity}</p></CardContent></Card>
+          <Card><CardContent className="p-4"><p className="text-muted-foreground">Capacity</p><p className="font-semibold">{classStudents.length} / {classroom.capacity}</p></CardContent></Card>
         </div>
       )}
 
@@ -91,7 +107,7 @@ function ClassroomsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {students.map((student) => {
+                  {classStudents.map((student) => {
                     const summary = summaries.find((s) => s.student_id === student.id)
                     const current = attendanceMap[student.id] ?? "present"
                     return (
@@ -122,6 +138,13 @@ function ClassroomsPage() {
                       </TableRow>
                     )
                   })}
+                  {classStudents.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center text-muted-foreground text-sm py-8">
+                        No students in this classroom.
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -130,7 +153,7 @@ function ClassroomsPage() {
 
         <TabsContent value="students" className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {students.map((student) => {
+            {classStudents.map((student) => {
               const summary = summaries.find((s) => s.student_id === student.id)
               return (
                 <Card key={student.id}>
@@ -154,6 +177,9 @@ function ClassroomsPage() {
                 </Card>
               )
             })}
+            {classStudents.length === 0 && (
+              <p className="text-sm text-muted-foreground col-span-2">No students found.</p>
+            )}
           </div>
         </TabsContent>
       </Tabs>

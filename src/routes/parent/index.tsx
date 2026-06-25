@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { LogOut, BookOpen, MessageSquare, TrendingUp, Star } from "lucide-react"
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -12,10 +13,11 @@ import { Progress } from "@/components/ui/progress"
 import { useAuth } from "@/lib/auth"
 import { isDemoMode } from "@/lib/supabase"
 import {
-  mockParentStudents, mockStudents, mockClassrooms, mockFeedback,
-  mockAttendance, mockAnalytics,
+  getParentStudentsByParent, getStudents, getClassrooms, getFeedback,
+  getAttendance, getAnalytics,
 } from "@/lib/mock-data"
 import { summarizeAttendance } from "@/services/attendance"
+import type { Student } from "@/lib/database.types"
 
 export const Route = createFileRoute("/parent/")({
   component: ParentDashboard,
@@ -36,8 +38,19 @@ function ParentDashboard() {
   const { user, demoParentId, signOut } = useAuth()
   const parentId = isDemoMode ? demoParentId : user?.id
 
-  const links = mockParentStudents.filter((ps) => ps.parent_id === parentId)
-  const children = links.map((l) => mockStudents.find((s) => s.id === l.student_id)).filter(Boolean) as typeof mockStudents
+  const { data: links = [] } = useQuery({
+    queryKey: ["parent_students", parentId],
+    queryFn: () => parentId ? getParentStudentsByParent(parentId) : Promise.resolve([]),
+    enabled: !!parentId,
+  })
+  const { data: allStudents = [] } = useQuery({
+    queryKey: ["students"],
+    queryFn: getStudents,
+  })
+
+  const children = links
+    .map((l) => allStudents.find((s) => s.id === l.student_id))
+    .filter((s): s is Student => s !== undefined)
 
   async function handleSignOut() {
     await signOut()
@@ -86,15 +99,20 @@ function ParentDashboard() {
   )
 }
 
-function ChildView({ child }: { child: typeof mockStudents[0] }) {
-  const classroom = mockClassrooms.find((c) => c.id === child.classroom_id)
-  const feedbacks = mockFeedback.filter((f) => f.student_id === child.id && f.is_shared_with_parent)
-  const attendance = mockAttendance.filter((a) => a.student_id === child.id)
-  const [summary] = summarizeAttendance(attendance)
+function ChildView({ child }: { child: Student }) {
+  const { data: classrooms = [] } = useQuery({ queryKey: ["classrooms"], queryFn: getClassrooms })
+  const { data: feedbacks = [] } = useQuery({ queryKey: ["feedback"], queryFn: getFeedback })
+  const { data: attendance = [] } = useQuery({ queryKey: ["attendance"], queryFn: getAttendance })
+  const { data: analytics = [] } = useQuery({ queryKey: ["analytics"], queryFn: getAnalytics })
+
+  const classroom = classrooms.find((c) => c.id === child.classroom_id)
+  const childFeedbacks = feedbacks.filter((f) => f.student_id === child.id && f.is_shared_with_parent)
+  const childAttendance = attendance.filter((a) => a.student_id === child.id)
+  const [summary] = summarizeAttendance(childAttendance)
   const strengths = strengthsData[child.id] ?? ["Hard-working student", "Positive attitude"]
   const recommendations = recommendationsData[child.id] ?? ["Continue regular practice"]
 
-  const chartData = mockAnalytics.map((a) => ({
+  const chartData = analytics.map((a) => ({
     date: new Date(a.date).toLocaleDateString("en-US", { weekday: "short" }),
     attention: a.attention_score ?? 0,
     engagement: a.engagement_score ?? 0,
@@ -196,10 +214,10 @@ function ChildView({ child }: { child: typeof mockStudents[0] }) {
           Teacher Feedback
         </h3>
         <div className="space-y-3">
-          {feedbacks.length === 0 && (
+          {childFeedbacks.length === 0 && (
             <p className="text-sm text-muted-foreground">No feedback shared with you yet.</p>
           )}
-          {feedbacks.map((fb) => (
+          {childFeedbacks.map((fb) => (
             <Card key={fb.id}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-2">
